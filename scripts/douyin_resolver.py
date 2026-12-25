@@ -15,6 +15,8 @@ from urllib.parse import urlparse
 
 import requests
 
+from url_safety import PublicOnlySession, ensure_public_http_url
+
 MOBILE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148"
 BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 
@@ -37,7 +39,7 @@ class DouyinResolveError(RuntimeError):
 
 def is_douyin_share(url: str) -> bool:
     parsed = urlparse(url)
-    host = parsed.netloc.lower()
+    host = (parsed.hostname or "").lower()
     if _host_matches(host, "douyinvod.com"):
         return False
     if _host_matches(host, "snssdk.com") and "/aweme/v1/play" in parsed.path:
@@ -225,7 +227,16 @@ def resolve_first_working_video_url(
 
 
 def resolve_douyin(url: str, timeout: int, session: requests.Session | None = None) -> dict[str, Any]:
-    session = session or requests.Session()
+    if session is None:
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower()
+        if parsed.scheme not in {"http", "https"} or not any(_host_matches(host, domain) for domain in ("douyin.com", "iesdouyin.com")):
+            raise DouyinResolveError("E_INPUT_DOMAIN_BLOCKED", "input URL is not an allowed Douyin share URL", {"input": url})
+        try:
+            ensure_public_http_url(url)
+        except ValueError as exc:
+            raise DouyinResolveError("E_INPUT_NETWORK_BLOCKED", str(exc), {"input": url}) from exc
+        session = PublicOnlySession()
     headers = {"User-Agent": MOBILE_UA}
     timings: dict[str, float] = {}
     source_final_url = url

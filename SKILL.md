@@ -38,6 +38,16 @@ description: "抖音链接或本地短视频分析链路：优先解析最终 CD
 
 ## 核心命令
 
+统一入口默认输出 Markdown；产品集成需要稳定契约时显式使用 JSON：
+
+```bash
+python3 scripts/analyze_video.py "抖音链接或本地视频" \
+  --out-dir /tmp/douyin-analysis-<视频ID> \
+  --output-format json --retain-media
+```
+
+`--output-format json` 使用内置提示词、校验证据引用并输出 `schema_version=1.0` 信封；`--retain-media` 用 `ffprobe` 验真后只保留不超过 200MiB 的来源副本。普通 Skill 调用继续使用默认 Markdown。
+
 抖音 URL 直读分析：
 
 ```bash

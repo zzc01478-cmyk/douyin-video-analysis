@@ -37,6 +37,7 @@ from douyin_resolver import (
     parse_int,
     resolve_douyin,
 )
+from url_safety import PublicOnlySession
 
 MI_B = 1024 * 1024
 DEFAULT_MODEL = os.environ.get("DOUBAO_VIDEO_MODEL", "doubao-seed-2-0-pro-260215")
@@ -57,6 +58,8 @@ PROMPT = """直接输出最终答案，不要展开思考过程。请用中文�
 5. 最值钱的部分
 6. 可复用 SOP 或迁移建议
 如果有不确定内容，请明确标注。"""
+
+MEDIA_SESSION = PublicOnlySession()
 
 
 def _endpoint(base: str, suffix: str) -> str:
@@ -213,11 +216,11 @@ def content_length(url: str, timeout: int, referer: str | None = None) -> int | 
     for method in ("head", "range_get", "get"):
         try:
             if method == "head":
-                r = requests.head(url, headers=headers, allow_redirects=True, timeout=timeout)
+                r = MEDIA_SESSION.head(url, headers=headers, allow_redirects=True, timeout=timeout)
             elif method == "range_get":
-                r = requests.get(url, headers=media_headers(referer or media_referer(url), range_probe=True), allow_redirects=True, timeout=timeout, stream=True)
+                r = MEDIA_SESSION.get(url, headers=media_headers(referer or media_referer(url), range_probe=True), allow_redirects=True, timeout=timeout, stream=True)
             else:
-                r = requests.get(url, headers=headers, allow_redirects=True, timeout=timeout, stream=True)
+                r = MEDIA_SESSION.get(url, headers=headers, allow_redirects=True, timeout=timeout, stream=True)
             if 200 <= r.status_code < 400:
                 content_range = r.headers.get("Content-Range")
                 n = None
@@ -274,7 +277,7 @@ def download_url(url: str, out_dir: Path, filename: str | None, timeout: int, re
         if tmp.exists():
             tmp.unlink()
         try:
-            with requests.get(url, headers=headers, allow_redirects=True, stream=True, timeout=timeout) as r:
+            with MEDIA_SESSION.get(url, headers=headers, allow_redirects=True, stream=True, timeout=timeout) as r:
                 r.raise_for_status()
                 with tmp.open("wb") as f:
                     for chunk in r.iter_content(chunk_size=1024 * 1024):

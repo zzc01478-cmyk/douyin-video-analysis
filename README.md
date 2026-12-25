@@ -41,7 +41,7 @@
 
 本地需要：
 
-- Python 3
+- Python 3.10+
 - Python 包：`requests`
 - `ffmpeg` 和 `ffprobe`
 - Ark/Doubao API key：`DOUBAO_API_KEY` 或 `ARK_API_KEY`
@@ -64,6 +64,15 @@ python3 -m pip install -r requirements.txt
 作为 Codex Skill 使用时，把完整仓库目录放到 Codex 的 skills 目录，并保持 `SKILL.md`、`scripts/` 和 `references/` 的相对结构不变。
 
 ## 常用命令
+
+统一入口默认保持 Markdown 输出：
+
+```bash
+python3 scripts/analyze_video.py "<抖音链接或本地视频路径>" \
+  --out-dir /tmp/douyin-video-run
+```
+
+产品集成可改用 `--output-format json`；入口会使用内置结构化提示词并严格校验结果，也可用 `--prompt` 覆盖提示词。媒体请求和重定向会拒绝内网、回环及其他非公网地址。
 
 先看路由计划，不发模型请求：
 
